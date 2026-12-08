@@ -34,14 +34,9 @@
     "192.168.50.0/24 allow"
   ];
 
-  # Example for Quad9
-  # forward-addr = [
-  #   "9.9.9.9@853#dns.quad9.net"
-  #   "149.112.112.112@853#dns.quad9.net"
-  # ];
-
   PRIVATE_DNS_SERVERS = [
-    "185.213.155.123@853#de-fra-dns-001.mullvad.net"
+    "9.9.9.10@853#dns10.quad9.net"
+    "149.112.112.10@853#dns10.quad9.net"
   ];
 
   UNBOUND_PORT = "5335";
