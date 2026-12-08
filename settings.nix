@@ -1,5 +1,5 @@
 {
-  VERSION = "1.0.0";
+  VERSION = "1.1.0";
 
   STATE_VERSION = "25.05";
   SYSTEM = "aarch64-linux";
