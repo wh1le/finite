@@ -27,6 +27,10 @@
     }:
     let
       settings = import ./settings.nix;
+      forAllSystems = nixpkgs.lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
     in
     {
       nixosModules = {
@@ -34,10 +38,25 @@
         default = self.nixosModules.finite;
       };
 
-      checks.x86_64-linux.module = import ./tests/module.nix {
-        inherit nixpkgs;
-        finite = self.nixosModules.default;
-      };
+      checks = forAllSystems (
+        system:
+        import ./tests {
+          inherit nixpkgs;
+          pkgs = nixpkgs.legacyPackages.${system};
+          finite = self.nixosModules.default;
+        }
+      );
+
+      devShells = forAllSystems (system: {
+        tests = nixpkgs.legacyPackages.${system}.mkShell {
+          packages = with nixpkgs.legacyPackages.${system}; [
+            gnumake
+            nixfmt
+            statix
+            deadnix
+          ];
+        };
+      });
 
       nixosConfigurations = {
         finite = nixpkgs.lib.nixosSystem {

@@ -20,7 +20,7 @@ jobs:
   check:
     name: Flake check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -35,14 +35,14 @@ jobs:
 
       - name: Check flake and SD image evaluation
         run: |
-          nix flake check --no-build --all-systems
+          bash tests/check-with-test-ssh-key.sh --no-build --all-systems
           nix eval --raw .#nixosConfigurations.finite.config.system.build.sdImage.drvPath
 
       - name: Lint
         run: make lint
 
-      - name: Check NVD downloader
-        run: bash .github/scripts/nvd-mirror-test.sh
+      - name: Build and run all native checks (including DNS VMs)
+        run: make tests
 
   build:
     name: Build NixOS configuration

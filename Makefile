@@ -37,4 +37,4 @@ deploy:
 		--ask-sudo-password
 
 tests:
-	nix build --no-link .#checks.x86_64-linux.module
+	bash tests/check-with-test-ssh-key.sh

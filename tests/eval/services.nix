@@ -1,13 +1,16 @@
-{ nixpkgs, finite }:
+{
+  nixpkgs,
+  pkgs,
+  finite,
+}:
 let
-  pkgs = nixpkgs.legacyPackages.x86_64-linux;
   host =
     overrides:
     (nixpkgs.lib.nixosSystem {
       modules = [
         finite
         {
-          nixpkgs.hostPlatform = "x86_64-linux";
+          nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
           system.stateVersion = "26.11";
           networking = {
             hostName = "dns-server";
@@ -58,10 +61,28 @@ let
     };
   };
   defaultEnvironment = defaults.virtualisation.oci-containers.containers.pi-hole.environment;
+  closed = host { services.finite.enable = true; };
+  collision = host {
+    services.finite = {
+      enable = true;
+      piHole.httpPort = 53;
+    };
+  };
   piHole = enabled.virtualisation.oci-containers.containers.pi-hole;
   server = enabled.services.unbound.settings.server;
 in
 assert !disabled.services.unbound.enable;
+assert closed.networking.firewall.allowedTCPPorts == [ ];
+assert closed.networking.firewall.allowedUDPPorts == [ ];
+assert builtins.any (
+  entry: !entry.assertion && builtins.match "Finite:.*" entry.message != null
+) collision.assertions;
+assert defaults.virtualisation.oci-containers.containers.pi-hole.environment.TZ == "UTC";
+assert
+  (host {
+    time.timeZone = "Europe/Berlin";
+    services.finite.enable = true;
+  }).virtualisation.oci-containers.containers.pi-hole.environment.TZ == "Europe/Berlin";
 assert !disabled.virtualisation.podman.enable;
 assert !(disabled.virtualisation.oci-containers.containers ? pi-hole);
 assert enabled.networking.hostName == "dns-server";
