@@ -1,4 +1,4 @@
-.PHONY: build_image lint clean deploy_test_pi deploy_to_pi deploy
+.PHONY: build_image lint clean deploy_test_pi deploy_to_pi deploy tests
 
 build_image:
 	nix build .#nixosConfigurations.finite.config.system.build.sdImage
@@ -29,3 +29,6 @@ deploy:
 		--target-host pihole \
 		--sudo \
 		--ask-sudo-password
+
+tests:
+	nix build --no-link .#checks.x86_64-linux.module

@@ -33,8 +33,10 @@ jobs:
       - name: Use a throwaway ssh key, settings.nix ships without one
         run: sed -i 's|SSH_PUBLIC_KEY = ""|SSH_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ci"|' settings.nix
 
-      - name: Check flake evaluation
-        run: nix flake check --no-build --all-systems
+      - name: Check flake and SD image evaluation
+        run: |
+          nix flake check --no-build --all-systems
+          nix eval --raw .#nixosConfigurations.finite.config.system.build.sdImage.drvPath
 
       - name: Lint
         run: make lint
@@ -105,31 +107,28 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Compare the pinned digest with pihole/pihole:latest for linux/arm64
+      - name: Compare the pinned image index with pihole/pihole:latest
         run: |
           set -euo pipefail
-          pinned=$(sed -n 's/.*digest = "\(sha256:[0-9a-f]*\)".*/\1/p' modules/nixos/containers/pi-hole.nix)
+          pinned=$(sed -n 's/^[[:space:]]*imageDigest = "\(sha256:[0-9a-f]*\)";.*/\1/p' modules/pi-hole.nix)
+          [[ "$pinned" =~ ^sha256:[0-9a-f]{64}$ ]]
           token=$(curl -fsSL 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:pihole/pihole:pull' | jq -r .token)
           reg=https://registry-1.docker.io/v2/pihole/pihole
           accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json'
-          latest=$(curl -fsSL -H "Authorization: Bearer $token" -H "Accept: $accept" "$reg/manifests/latest" \
-            | jq -r '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "arm64") | .digest')
-          version() {
-            local config
-            config=$(curl -fsSL -H "Authorization: Bearer $token" -H "Accept: $accept" "$reg/manifests/$1" | jq -r .config.digest)
-            curl -fsSL -H "Authorization: Bearer $token" "$reg/blobs/$config" | jq -r '.config.Labels["org.opencontainers.image.version"] // "unknown"'
-          }
+          latest=$(curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $accept" "$reg/manifests/latest" \
+            | awk 'tolower($1) == "docker-content-digest:" {gsub(/\r/, "", $2); print $2}')
+          test -n "$latest"
           {
             echo '## Pi-hole image'
-            echo "| | version | digest |"
-            echo "|---|---|---|"
-            echo "| pinned | $(version "$pinned") | \`$pinned\` |"
-            echo "| latest arm64 | $(version "$latest") | \`$latest\` |"
+            echo "| | Image index digest |"
+            echo "|---|---|"
+            echo "| pinned | \`$pinned\` |"
+            echo "| latest | \`$latest\` |"
             if [ "$pinned" = "$latest" ]; then
               echo
               echo 'Up to date.'
             else
               echo
-              echo 'Behind. Update `digest` and `sha256` in modules/nixos/containers/pi-hole.nix.'
+              echo 'Behind. Update `imageDigest` and both `sha256` values in modules/pi-hole.nix.'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
