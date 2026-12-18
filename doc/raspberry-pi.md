@@ -41,7 +41,7 @@ The default local password is `hackme`. Change it after login. Then [set up Pi-h
 
 ## Deploy updates
 
-From the repository root on your build machine, build and deploy to the running Pi. Substitute your username and Pi address:
+From the repository root on your build machine, build and deploy to the running Pi. If `SSH_PUBLIC_KEY` is empty, the Make targets use `~/.ssh/id_rsa.pub`. Make sure that's the key you already use to log in to the Pi; otherwise, set `SSH_PUBLIC_KEY` explicitly. Substitute your username and Pi address:
 
 ```sh
 make deploy_to_pi PI_USER=astronaut PI_HOST=192.168.50.2

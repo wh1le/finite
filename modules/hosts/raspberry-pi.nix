@@ -7,7 +7,12 @@
   ...
 }:
 let
-  defaultLocale = "en_US.UTF-8";
+  inherit (config.services.finite.raspberryPi) username;
+  sshPublicKey =
+    if settings.SSH_PUBLIC_KEY != "" then
+      settings.SSH_PUBLIC_KEY
+    else
+      builtins.getEnv "FINITE_SSH_PUBLIC_KEY";
 in
 {
   imports = [
@@ -27,6 +32,7 @@ in
     finite = {
       enable = true;
       openFirewall = true;
+      raspberryPi.username = lib.mkDefault settings.USERNAME;
       piHole = {
         timeZone = settings.TIMEZONE;
       };
@@ -128,7 +134,7 @@ in
 
   home-manager = {
     users = {
-      ${settings.USERNAME} = { pkgs, ... }: {
+      ${username} = { pkgs, ... }: {
         home = {
           stateVersion = settings.STATE_VERSION;
           packages = [ pkgs.zsh ];
@@ -158,7 +164,7 @@ in
       require-sigs = false;
       trusted-users = [
         "root"
-        settings.USERNAME
+        username
       ];
     };
   };
@@ -168,6 +174,7 @@ in
   };
 
   boot = {
+    zfs.forceImportRoot = false;
     loader = {
       grub = {
         enable = false;
@@ -180,8 +187,8 @@ in
 
   assertions = [
     {
-      assertion = settings.SSH_PUBLIC_KEY != "";
-      message = "settings.nix: set SSH_PUBLIC_KEY to your own key, ssh password login is disabled";
+      assertion = sshPublicKey != "";
+      message = "Set SSH_PUBLIC_KEY in settings.nix or use a make deploy target with a valid ~/.ssh/id_rsa.pub. SSH password login is disabled.";
     }
     {
       assertion =
@@ -194,7 +201,7 @@ in
   users = {
     mutableUsers = true;
     users = {
-      ${settings.USERNAME} = {
+      ${username} = {
         isNormalUser = true;
         password = settings.USER_PASSWORD;
         shell = pkgs.zsh;
@@ -204,7 +211,7 @@ in
         ];
         openssh = {
           authorizedKeys = {
-            keys = [ settings.SSH_PUBLIC_KEY ];
+            keys = [ sshPublicKey ];
           };
         };
       };
@@ -244,23 +251,22 @@ in
   };
 
   i18n = {
-    inherit defaultLocale;
-    extraLocales = [ "en_US.UTF-8/UTF-8" ];
-    extraLocaleSettings = {
-      LC_ADDRESS = defaultLocale;
-      LC_IDENTIFICATION = defaultLocale;
-      LC_MEASUREMENT = defaultLocale;
-      LC_MONETARY = defaultLocale;
-      LC_NAME = defaultLocale;
-      LC_NUMERIC = defaultLocale;
-      LC_PAPER = defaultLocale;
-      LC_TELEPHONE = defaultLocale;
-      LC_TIME = defaultLocale;
-      LC_MESSAGES = defaultLocale;
-      LC_COLLATE = defaultLocale;
-      LANGUAGE = defaultLocale;
-      LC_ALL = defaultLocale;
-      LC_CTYPE = defaultLocale;
-    };
+    defaultLocale = lib.mkDefault config.services.finite.raspberryPi.defaultLocale;
+    extraLocaleSettings = lib.genAttrs [
+      "LC_ADDRESS"
+      "LC_IDENTIFICATION"
+      "LC_MEASUREMENT"
+      "LC_MONETARY"
+      "LC_NAME"
+      "LC_NUMERIC"
+      "LC_PAPER"
+      "LC_TELEPHONE"
+      "LC_TIME"
+      "LC_MESSAGES"
+      "LC_COLLATE"
+      "LANGUAGE"
+      "LC_ALL"
+      "LC_CTYPE"
+    ] (_: config.i18n.defaultLocale);
   };
 }

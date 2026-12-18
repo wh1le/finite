@@ -11,6 +11,20 @@ in
     enable = mkEnableOption "the Finite Pi-hole and Unbound DNS stack";
     openFirewall = mkEnableOption "firewall ports for Pi-hole DNS and its HTTP dashboard";
 
+    raspberryPi = {
+      defaultLocale = mkOption {
+        type = types.str;
+        default = "en_US.UTF-8";
+        example = "de_DE.UTF-8";
+        description = "Default system locale for the standalone Raspberry Pi. This does not change the locale of hosts importing the DNS module.";
+      };
+      username = mkOption {
+        type = types.str;
+        example = "astronaut";
+        description = "Login username for the standalone Raspberry Pi. Defaults to USERNAME from settings.nix and does not create an account on hosts importing the DNS module.";
+      };
+    };
+
     piHole = {
       dnsPort = mkOption {
         type = types.ints.between 1 65535;

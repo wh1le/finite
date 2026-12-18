@@ -11,8 +11,18 @@ in
   ];
 
   config = mkIf cfg.enable {
-    virtualisation.podman.enable = true;
-    virtualisation.oci-containers.backend = "podman";
+    virtualisation = {
+      podman.enable = true;
+      oci-containers.backend = "podman";
+    };
+
+    networking.firewall = mkIf cfg.openFirewall {
+      allowedTCPPorts = [
+        cfg.piHole.dnsPort
+        cfg.piHole.httpPort
+      ];
+      allowedUDPPorts = [ cfg.piHole.dnsPort ];
+    };
 
     assertions = [
       {
@@ -28,12 +38,5 @@ in
       }
     ];
 
-    networking.firewall = mkIf cfg.openFirewall {
-      allowedTCPPorts = [
-        cfg.piHole.dnsPort
-        cfg.piHole.httpPort
-      ];
-      allowedUDPPorts = [ cfg.piHole.dnsPort ];
-    };
   };
 }

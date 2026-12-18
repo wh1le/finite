@@ -8,7 +8,7 @@ let
         finite
         {
           nixpkgs.hostPlatform = "x86_64-linux";
-          system.stateVersion = "26.05";
+          system.stateVersion = "26.11";
           networking = {
             hostName = "dns-server";
             useDHCP = true;
@@ -29,6 +29,10 @@ let
     services.finite = {
       enable = true;
       openFirewall = true;
+      raspberryPi = {
+        defaultLocale = "de_DE.UTF-8";
+        username = "finite-operator";
+      };
       piHole = {
         dnsPort = 1053;
         httpPort = 8080;
@@ -61,6 +65,8 @@ assert !disabled.services.unbound.enable;
 assert !disabled.virtualisation.podman.enable;
 assert !(disabled.virtualisation.oci-containers.containers ? pi-hole);
 assert enabled.networking.hostName == "dns-server";
+assert enabled.i18n.defaultLocale == "en_US.UTF-8";
+assert !(enabled.users.users ? finite-operator);
 assert enabled.networking.useDHCP;
 assert enabled.networking.nameservers == [ "192.0.2.1" ];
 assert enabled.services.unbound.enable && !enabled.services.unbound.resolveLocalQueries;

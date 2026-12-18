@@ -7,7 +7,7 @@ Finite packages [Pi-hole](https://github.com/pi-hole/pi-hole) and [Unbound](http
 
 ## Existing NixOS host
 
-For NixOS 26.05 on `x86_64-linux` or `aarch64-linux`, add Finite to your flake:
+Add Finite to your NixOS flake on `x86_64-linux` or `aarch64-linux`. The module uses your host’s Nixpkgs; Finite’s NixOS 26.11 pin is for the standalone Pi.
 
 ```nix
 inputs.finite.url = "github:wh1le/finite";
